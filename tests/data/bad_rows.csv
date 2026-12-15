@@ -1,0 +1,7 @@
+date,type,ticker,name,symbol,shares,price_eur,fee_eur,amount_eur,realized_pnl_eur,note
+2024-13-45,buy,AAA,Alpha Corp,AAA,10,10,1,-101,,
+2024-01-02,swap,AAA,Alpha Corp,AAA,10,10,1,-101,,
+2024-01-03,buy,,Alpha Corp,AAA,10,10,1,-101,,
+2024-01-04,buy,AAA,Alpha Corp,AAA,,10,1,-101,,
+2024-01-05,buy,AAA,Alpha Corp,AAA,10,ten,1,-101,,
+2024-01-06,buy,AAA,Alpha Corp,AAA,10,10,1,,,

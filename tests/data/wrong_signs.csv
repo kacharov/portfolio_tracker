@@ -1,0 +1,4 @@
+date,type,ticker,shares,amount_eur
+2024-01-02,buy,AAA,10,101
+2024-01-03,dividend,AAA,,-5
+2024-01-04,sell,AAA,10,-3

@@ -1,0 +1,23 @@
+# Personal portfolio data: never commit it (the example is example_movements.csv)
+portfolio_movements.csv
+
+# Old local copies
+portfolio_tracker_backup.py
+*_backup.py
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Tests and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

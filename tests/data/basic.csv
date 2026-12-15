@@ -1,0 +1,6 @@
+date,type,ticker,name,symbol,shares,price_eur,fee_eur,amount_eur,realized_pnl_eur,note
+2024-01-02,buy,AAA,Alpha Corp,AAA,10,10,1,-101,,quoted in USD
+2024-01-15,buy,BBB,Beta Werke,BBB.DE,5,20,0,-100,,
+2024-02-01,dividend,AAA,Alpha Corp,AAA,,,,5,,
+2024-02-15,sell,BBB,Beta Werke,BBB.DE,5,,,120,20,sell price not recorded
+2024-03-01,fee,AAA,Alpha Corp,AAA,,,2,-2,,

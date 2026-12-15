@@ -1,0 +1,3 @@
+date,type,ticker,name,symbol,shares,price_eur,fee_eur,amount_eur,realized_pnl_eur,note
+2024-01-02,buy,GONE,Gone Inc,,10,10,0,-100,,delisted: no Yahoo symbol
+2024-01-12,sell,GONE,Gone Inc,,5,,,100,50,sell price not recorded

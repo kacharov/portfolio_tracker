@@ -1,0 +1,71 @@
+date,type,ticker,name,symbol,shares,price_eur,fee_eur,amount_eur,realized_pnl_eur,note
+2021-03-15,buy,S&P500,Vanguard S&P 500 UCITS ETF (Acc),VUAA.MI,40,59.90,1.00,-2397.00,,"accumulating ETF, also the default benchmark"
+2021-06-01,buy,AAPL,Apple,AAPL,20,101.60,4.90,-2036.90,,
+2021-08-06,dividend,AAPL,Apple,AAPL,,,,3.16,,net of 15% withholding tax
+2021-09-01,buy,MSFT,Microsoft,MSFT,10,255.57,4.90,-2560.60,,
+2021-11-05,dividend,AAPL,Apple,AAPL,,,,3.24,,net of 15% withholding tax
+2021-11-17,dividend,MSFT,Microsoft,MSFT,,,,4.65,,net of 15% withholding tax
+2022-01-10,buy,NVDA,NVIDIA,NVDA,150,24.13,4.90,-3624.40,,split-adjusted (10:1 in 2024; originally 15 shares)
+2022-02-04,dividend,AAPL,Apple,AAPL,,,,3.27,,net of 15% withholding tax
+2022-02-16,dividend,MSFT,Microsoft,MSFT,,,,4.64,,net of 15% withholding tax
+2022-03-01,buy,TWTR,Twitter,,30,32.99,4.90,-994.60,,"delisted: no Yahoo symbol, prices interpolated between trades"
+2022-05-02,buy,GOLD,Gold (grams),GC=F,100,56.87,0.00,-5687.00,,held in grams; Yahoo quotes GC=F per troy ounce
+2022-05-06,dividend,AAPL,Apple,AAPL,,,,3.71,,net of 15% withholding tax
+2022-05-18,dividend,MSFT,Microsoft,MSFT,,,,5.00,,net of 15% withholding tax
+2022-08-05,dividend,AAPL,Apple,AAPL,,,,3.82,,net of 15% withholding tax
+2022-08-17,dividend,MSFT,Microsoft,MSFT,,,,5.18,,net of 15% withholding tax
+2022-10-28,sell,TWTR,Twitter,,30,,4.90,1626.50,631.90,taken private at 54.20 USD; sell price not recorded
+2022-11-01,buy,TOYOTA,Toyota Motor,7203.T,200,13.73,9.90,-2755.90,,quoted in JPY on Yahoo
+2022-11-04,dividend,AAPL,Apple,AAPL,,,,4.01,,net of 15% withholding tax
+2022-11-16,dividend,MSFT,Microsoft,MSFT,,,,5.58,,net of 15% withholding tax
+2023-02-01,buy,ULVR,Unilever,ULVR.L,40,50.09,4.90,-2008.50,,quoted in pence (GBp) on Yahoo
+2023-02-10,dividend,AAPL,Apple,AAPL,,,,3.64,,net of 15% withholding tax
+2023-02-15,dividend,MSFT,Microsoft,MSFT,,,,5.38,,net of 15% withholding tax
+2023-02-23,dividend,ULVR,Unilever,ULVR.L,,,,16.56,,net of 15% withholding tax
+2023-03-30,dividend,TOYOTA,Toyota Motor,7203.T,,,,41.36,,net of 15% withholding tax
+2023-05-12,dividend,AAPL,Apple,AAPL,,,,3.74,,net of 15% withholding tax
+2023-05-17,dividend,MSFT,Microsoft,MSFT,,,,5.32,,net of 15% withholding tax
+2023-05-18,dividend,ULVR,Unilever,ULVR.L,,,,16.66,,net of 15% withholding tax
+2023-06-01,sell,MSFT,Microsoft,MSFT,10,310.96,4.90,3104.70,544.10,
+2023-08-03,dividend,ULVR,Unilever,ULVR.L,,,,16.45,,net of 15% withholding tax
+2023-08-11,dividend,AAPL,Apple,AAPL,,,,3.72,,net of 15% withholding tax
+2023-09-28,dividend,TOYOTA,Toyota Motor,7203.T,,,,32.45,,net of 15% withholding tax
+2023-11-10,dividend,AAPL,Apple,AAPL,,,,3.82,,net of 15% withholding tax
+2023-11-16,dividend,ULVR,Unilever,ULVR.L,,,,16.26,,net of 15% withholding tax
+2024-01-02,fee,S&P500,Vanguard S&P 500 UCITS ETF (Acc),VUAA.MI,,,15.00,-15.00,,yearly custody fee
+2024-02-09,dividend,AAPL,Apple,AAPL,,,,3.79,,net of 15% withholding tax
+2024-02-22,dividend,ULVR,Unilever,ULVR.L,,,,16.29,,net of 15% withholding tax
+2024-03-01,buy,AAPL,Apple,AAPL,10,166.28,4.90,-1667.70,,
+2024-03-28,dividend,TOYOTA,Toyota Motor,7203.T,,,,46.74,,net of 15% withholding tax
+2024-05-10,dividend,AAPL,Apple,AAPL,,,,5.91,,net of 15% withholding tax
+2024-05-16,dividend,ULVR,Unilever,ULVR.L,,,,16.38,,net of 15% withholding tax
+2024-08-08,dividend,ULVR,Unilever,ULVR.L,,,,16.40,,net of 15% withholding tax
+2024-08-12,dividend,AAPL,Apple,AAPL,,,,5.84,,net of 15% withholding tax
+2024-09-02,sell,NVDA,NVIDIA,NVDA,50,108.08,4.90,5399.10,4190.97,partial sale
+2024-09-27,dividend,TOYOTA,Toyota Motor,7203.T,,,,41.91,,net of 15% withholding tax
+2024-11-07,dividend,ULVR,Unilever,ULVR.L,,,,16.82,,net of 15% withholding tax
+2024-11-08,dividend,AAPL,Apple,AAPL,,,,5.91,,net of 15% withholding tax
+2025-01-02,tax,S&P500,Vanguard S&P 500 UCITS ETF (Acc),VUAA.MI,,,23.47,-23.47,,advance tax on the accumulating ETF
+2025-02-10,dividend,AAPL,Apple,AAPL,,,,6.18,,net of 15% withholding tax
+2025-02-27,dividend,ULVR,Unilever,ULVR.L,,,,17.46,,net of 15% withholding tax
+2025-03-03,buy,S&P500,Vanguard S&P 500 UCITS ETF (Acc),VUAA.MI,10,107.69,1.00,-1077.90,,
+2025-03-28,dividend,TOYOTA,Toyota Motor,7203.T,,,,52.14,,net of 15% withholding tax
+2025-05-12,dividend,AAPL,Apple,AAPL,,,,5.90,,net of 15% withholding tax
+2025-05-15,dividend,ULVR,Unilever,ULVR.L,,,,17.63,,net of 15% withholding tax
+2025-06-02,sell,GOLD,Gold (grams),GC=F,30,96.20,0.00,2886.00,1179.90,
+2025-08-11,dividend,AAPL,Apple,AAPL,,,,5.69,,net of 15% withholding tax
+2025-08-14,dividend,ULVR,Unilever,ULVR.L,,,,17.37,,net of 15% withholding tax
+2025-09-29,dividend,TOYOTA,Toyota Motor,7203.T,,,,43.70,,net of 15% withholding tax
+2025-11-06,dividend,ULVR,Unilever,ULVR.L,,,,17.06,,net of 15% withholding tax
+2025-11-10,dividend,AAPL,Apple,AAPL,,,,5.74,,net of 15% withholding tax
+2026-02-02,buy,AMZN,Amazon,AMZN,20,205.04,4.90,-4105.70,,
+2026-02-09,dividend,AAPL,Apple,AAPL,,,,5.61,,net of 15% withholding tax
+2026-02-26,dividend,ULVR,Unilever,ULVR.L,,,,15.81,,net of 15% withholding tax
+2026-03-30,dividend,TOYOTA,Toyota Motor,7203.T,,,,46.14,,net of 15% withholding tax
+2026-05-11,dividend,AAPL,Apple,AAPL,,,,5.85,,net of 15% withholding tax
+2026-05-14,dividend,ULVR,Unilever,ULVR.L,,,,15.88,,net of 15% withholding tax
+2026-08-06,dividend,ULVR,Unilever,ULVR.L,,,,15.78,,net of 15% withholding tax
+2026-08-10,dividend,AAPL,Apple,AAPL,,,,5.96,,net of 15% withholding tax
+2026-09-29,dividend,TOYOTA,Toyota Motor,7203.T,,,,47.47,,net of 15% withholding tax
+2026-11-12,dividend,AAPL,Apple,AAPL,,,,6.21,,net of 15% withholding tax
+2026-11-12,dividend,ULVR,Unilever,ULVR.L,,,,15.89,,net of 15% withholding tax

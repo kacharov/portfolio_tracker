@@ -1,0 +1,24 @@
+# Settings of portfolio_tracker.py (TOML: key = value, text in quotes, # starts a comment).
+# A setting left out keeps its default; run 'portfolio_tracker.py help settings'
+# to see the values in use.
+
+# Currency of the portfolio: ISO code with Yahoo Finance exchange rates, e.g. EUR,
+# USD, GBP, CAD, JPY, CNY. All amounts in the movements CSV MUST be in this currency
+# (what your broker booked, also for shares quoted in another currency). Every graph
+# is shown in it, and Yahoo prices in other currencies are converted to it.
+currency = "EUR"
+
+# The movements CSV. A relative path is relative to the folder of this settings
+# file; ~ stands for your home folder.
+movements_csv = "portfolio_movements.csv"
+
+# Benchmark of the percent graph: a Yahoo Finance symbol, preferably an accumulating
+# ETF or a total return index so that dividends count. VUAA.MI is an accumulating
+# S&P 500 ETF. '-b SYMBOL' on the command line overrides it for one run.
+benchmark = "VUAA.MI"
+
+# Symbols quoted per a different unit than the one held: Yahoo symbol = number of
+# held units in one quoted unit. Gold (GC=F) is quoted per troy ounce, but the
+# position is held in grams.
+[units_per_quote]
+"GC=F" = 31.1035

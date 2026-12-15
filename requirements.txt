@@ -1,0 +1,5 @@
+# Python 3.11 or newer (tomllib)
+numpy>=2.1
+pandas>=2.2
+plotly>=5.20
+yfinance>=0.2.54
