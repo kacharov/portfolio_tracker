@@ -1,5 +1,7 @@
 # Portfolio Tracker
 
+[![tests](https://github.com/kacharov/portfolio_tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/kacharov/portfolio_tracker/actions/workflows/tests.yml)
+
 Interactive graphs of a stock portfolio, built from a plain CSV file of your buys,
 sells, dividends, fees and taxes. Daily prices come from Yahoo Finance; the graphs
 open in the browser (Plotly), so you can zoom, pan and hover.
