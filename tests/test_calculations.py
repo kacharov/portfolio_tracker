@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import portfolio_tracker as pt
-from conftest import CALENDAR, ohlc, step
+from conftest import CALENDAR, ohlc, step, write
 
 
 # --- running_total, position_profit -------------------------------------------------
@@ -238,3 +238,82 @@ def test_period_start(period, start):
     ('1w', False), ('yr', False), ('5days', False), ('nvda', False)])
 def test_period_pattern(text, valid):
     assert bool(pt.PERIOD.fullmatch(text)) is valid
+
+
+# --- dividends_and_fees -------------------------------------------------------------
+# basic.csv: buy AAA with transaction fee 1 (01-02), buy BBB without fee, dividend 5
+# (02-01), sell BBB without fee, fee row -2 (03-01); today is 2024-03-29
+
+BEFORE = pd.Timestamp('2024-01-01')   # the day before the first movement
+
+
+def dividends(movements, include, after=BEFORE):
+    return pt.dividends_and_fees(movements, after, pt.today(), include)
+
+
+def test_dividends_and_fees_omit_transaction_fees(basic):
+    table = dividends(basic, include=False)
+    # zero on the day before, then the days with a dividend or a fee, then today
+    assert list(table.index.strftime('%m-%d')) == ['01-01', '01-02', '02-01', '03-01',
+                                                   '03-29']
+    assert table.to_dict('list') == {'dividends': [0., 0., 5., 5., 5.],
+                                     'fees': [0., 0., 0., 2., 2.],
+                                     'transaction_fees': [0., 1., 1., 1., 1.],
+                                     'net': [0., 0., 5., 3., 3.]}
+
+
+def test_dividends_and_fees_include_transaction_fees(basic):
+    table = dividends(basic, include=True)
+    assert list(table.fees) == [0., 1., 1., 3., 3.]
+    assert list(table.transaction_fees) == [0., 1., 1., 1., 1.]
+    assert list(table.net) == [0., -1., 4., 2., 2.]
+
+
+def test_dividends_and_fees_after(basic):
+    # counted from 2024-02-16 on: only the fee row
+    table = dividends(basic, include=True, after=pd.Timestamp('2024-02-15'))
+    assert list(table.index.strftime('%m-%d')) == ['02-15', '03-01', '03-29']
+    assert list(table.dividends) == [0., 0., 0.]
+    assert list(table.fees) == [0., 2., 2.]
+
+
+def test_dividends_and_fees_count_sell_fees_but_not_taxes(tmp_path):
+    path = write(tmp_path / 'm.csv',
+                 'date,type,ticker,shares,price_eur,fee_eur,amount_eur,realized_pnl_eur\n'
+                 '2024-01-02,buy,AAA,1,10,1.5,-11.5,\n'
+                 '2024-01-03,sell,AAA,1,12,2.5,9.5,-2\n'
+                 '2024-01-04,tax,AAA,,,7,-7,\n'
+                 '2024-01-05,dividend,AAA,,,,0.75,\n')
+    movements = pt.load_movements(path)
+    assert dividends(movements, include=True).iloc[-1].to_dict() == {
+        'dividends': .75, 'fees': 4., 'transaction_fees': 4., 'net': -3.25}
+    assert dividends(movements, include=False).iloc[-1].to_dict() == {
+        'dividends': .75, 'fees': 0., 'transaction_fees': 4., 'net': .75}
+
+
+def test_dividends_and_fees_several_on_one_day(tmp_path):
+    path = write(tmp_path / 'm.csv', 'date,type,ticker,shares,amount_eur\n'
+                                     '2024-02-01,dividend,AAA,,3\n'
+                                     '2024-02-01,dividend,BBB,,4\n'
+                                     '2024-02-01,fee,AAA,,-1\n')
+    table = dividends(pt.load_movements(path), include=False)
+    assert table.loc['2024-02-01'].to_dict() == {'dividends': 7., 'fees': 1.,
+                                                 'transaction_fees': 0., 'net': 6.}
+
+
+def test_dividends_and_fees_without_any(tmp_path):
+    path = write(tmp_path / 'm.csv', 'date,type,ticker,shares,price_eur,amount_eur\n'
+                                     '2024-01-02,buy,AAA,1,10,-10\n')
+    table = dividends(pt.load_movements(path), include=True)
+    assert list(table.index.strftime('%m-%d')) == ['01-01', '03-29']
+    assert not table.to_numpy().any()
+
+
+@pytest.mark.parametrize('include, note', [
+    (False, 'Transaction fees of buys and sells (1.00 EUR) are omitted: '
+            'include_transaction_fees = false in portfolio_settings.toml'),
+    (True, 'Fees include the transaction fees of buys and sells (1.00 EUR): '
+           'include_transaction_fees = true in portfolio_settings.toml'),
+])
+def test_transaction_fees_note(basic, include, note):
+    assert pt.transaction_fees_note(dividends(basic, include), include) == note

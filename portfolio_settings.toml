@@ -17,8 +17,16 @@ movements_csv = "portfolio_movements.csv"
 # S&P 500 ETF. '-b SYMBOL' on the command line overrides it for one run.
 benchmark = "VUAA.MI"
 
+# Dividends graph: should the transaction fees of buys and sells (the fee_eur column
+# of buy and sell rows) count as fees paid?
+#   false: omitted; the fees paid are only the rows of type fee
+#   true:  included; they are added to the fees paid
+# The graph's legend and title say which applies.
+include_transaction_fees = false
+
 # Symbols quoted per a different unit than the one held: Yahoo symbol = number of
 # held units in one quoted unit. Gold (GC=F) is quoted per troy ounce, but the
-# position is held in grams.
+# position is held in grams. This is a table: keep it at the end of the file, since
+# every line below [units_per_quote] belongs to it.
 [units_per_quote]
 "GC=F" = 31.1035

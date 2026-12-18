@@ -101,3 +101,57 @@ def test_rose_labels_do_not_overlap():
     assert all(r > 1. for r in radii)                  # beyond the sector tips
     assert all(pt.clearance(a, b) >= 0 for a, b in itertools.combinations(boxes, 2))
     assert r_max >= max(radii)
+
+
+def dividends_table(dividends, fees, transaction_fees):
+    """Cumulative table as dividends_and_fees returns it, one row per value."""
+    days = pd.date_range('2024-01-01', periods=len(dividends))
+    table = pd.DataFrame({'dividends': dividends, 'fees': fees,
+                          'transaction_fees': transaction_fees}, index=days, dtype=float)
+    table['net'] = table.dividends - table.fees
+    return table
+
+
+def test_dividends_figure_without_transaction_fees():
+    table = dividends_table([0, 10, 15], [0, 2, 2], [0, 7, 7])
+    fig = pt.dividends_figure(table, 'Title', include_transaction_fees=False)
+    assert [trace.name for trace in fig.data] == [
+        'Dividends received', 'Fees paid (without transaction fees)', 'Net (dividends - fees)']
+    dividends, fees, net = fig.data
+    # cumulative step lines over time
+    assert all(trace.line.shape == 'hv' for trace in fig.data)
+    assert list(dividends.x) == list(table.index)
+    assert list(dividends.y) == [0., 10., 15.]
+    assert list(fees.y) == [0., 2., 2.]
+    assert list(net.y) == [0., 8., 13.]
+    assert (dividends.line.color, fees.line.color) == (pt.GAIN_COLOR, pt.LOSS_COLOR)
+    assert dividends.hovertemplate == 'Dividends received: %{y:,.2f} EUR<extra></extra>'
+    title = fig.layout.title.text
+    assert title.startswith('Title, dividends and fees (cumulative)')
+    assert 'Dividends received: 15.00 EUR, fees paid: 2.00 EUR, net: +13.00 EUR' in title
+    assert 'Transaction fees of buys and sells (7.00 EUR) are omitted: ' \
+           'include_transaction_fees = false in portfolio_settings.toml' in title
+    assert fig.layout.yaxis.title.text == 'Cumulative amount [EUR]'
+
+
+def test_dividends_figure_with_transaction_fees():
+    table = dividends_table([0, 10, 15], [0, 9, 9], [0, 7, 7])
+    fig = pt.dividends_figure(table, 'T', include_transaction_fees=True)
+    assert [trace.name for trace in fig.data] == [
+        'Dividends received', 'Fees paid (incl. transaction fees)',
+        'of which transaction fees', 'Net (dividends - fees)']
+    assert list(fig.data[2].y) == [0., 7., 7.]
+    assert fig.data[2].line.dash == 'dot'
+    title = fig.layout.title.text
+    assert 'fees paid: 9.00 EUR, net: +6.00 EUR' in title
+    assert 'Fees include the transaction fees of buys and sells (7.00 EUR): ' \
+           'include_transaction_fees = true in portfolio_settings.toml' in title
+
+
+def test_dividends_figure_without_fees(monkeypatch):
+    monkeypatch.setattr(pt, 'CURRENCY', 'USD')
+    fig = pt.dividends_figure(dividends_table([0, 1234.5], [0, 0], [0, 0]), 'T', True)
+    assert [trace.name for trace in fig.data] == ['Dividends received']
+    title = fig.layout.title.text
+    assert 'Dividends received: 1,234.50 USD, fees paid: 0.00 USD, net: +1,234.50 USD' in title
+    assert fig.layout.yaxis.title.text == 'Cumulative amount [USD]'

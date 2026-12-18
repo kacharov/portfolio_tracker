@@ -227,3 +227,77 @@ def test_percent_shows_annualized_returns_after_a_year(market, monkeypatch, tmp_
     assert result['bench_irr'].iloc[-1] == pytest.approx(0., abs=1e-6)
     assert [trace.name for trace in figures[0].data][-2:] == [
         'Annualized return (IRR)', 'VUAA.MI annualized return (same deposits)']
+
+
+def test_dividends(market, figures, capsys):
+    table = pt.main('dividends')['dividends']
+    # from the day before the first movement up to today
+    assert (table.index[0], table.index[-1]) == (pd.Timestamp('2024-01-01'), pt.today())
+    # transaction fees omitted by default
+    assert table.iloc[-1].to_dict() == {'dividends': 5., 'fees': 2., 'transaction_fees': 1.,
+                                        'net': 3.}
+    # needs no prices
+    assert market.calls == []
+    [fig] = figures
+    assert [trace.name for trace in fig.data] == [
+        'Dividends received', 'Fees paid (without transaction fees)', 'Net (dividends - fees)']
+    assert fig.layout.title.text.startswith('Portfolio Tracker, dividends and fees (cumulative)')
+    # the terminal says what happens to the transaction fees too
+    assert 'Transaction fees of buys and sells (1.00 EUR) are omitted' in capsys.readouterr().out
+
+
+def test_dividends_with_transaction_fees(market, figures, monkeypatch):
+    monkeypatch.setattr(pt, 'INCLUDE_TRANSACTION_FEES', True)
+    table = pt.main('dividends')['dividends']
+    assert table.iloc[-1].to_dict() == {'dividends': 5., 'fees': 3., 'transaction_fees': 1.,
+                                        'net': 2.}
+    assert figures[0].data[1].name == 'Fees paid (incl. transaction fees)'
+
+
+def test_dividends_with_period(market, figures):
+    table = pt.main('dividends', period='1mo')['dividends']
+    # counted after 2024-02-29: only the fee row of March
+    assert table.index[0] == pd.Timestamp('2024-02-29')
+    assert table.iloc[-1].to_dict() == {'dividends': 0., 'fees': 2., 'transaction_fees': 0.,
+                                        'net': -2.}
+    assert figures[0].layout.title.text.startswith('Portfolio Tracker, since 2024-03-01, ')
+
+
+def test_dividends_period_longer_than_the_history(market, figures):
+    table = pt.main('dividends', period='5yr')['dividends']
+    assert table.index[0] == pd.Timestamp('2024-01-01')
+    assert 'since' not in figures[0].layout.title.text
+
+
+def test_dividends_of_one_investment(market, figures):
+    table = pt.main('dividends', investment='alpha')['dividends']
+    assert table.iloc[-1]['dividends'] == 5.
+    assert figures[0].layout.title.text.startswith('Portfolio Tracker: AAA (Alpha Corp)')
+
+
+def test_dividends_none_for_the_investment(market):
+    # BBB: bought and sold without fees, no dividends
+    with pytest.raises(SystemExit, match=r'BBB \(Beta Werke\): no dividends or fees, '):
+        pt.main('dividends', investment='beta')
+
+
+def test_dividends_none_in_the_period(market):
+    with pytest.raises(SystemExit, match='no dividends or fees in this period'):
+        pt.main('dividends', period='5d')
+
+
+def test_dividends_only_omitted_transaction_fees(market, monkeypatch, tmp_path):
+    path = write(tmp_path / 'm.csv', 'date,type,ticker,symbol,shares,price_eur,fee_eur,'
+                                     'amount_eur\n'
+                                     '2024-01-02,buy,AAA,AAA,1,10,1,-11\n')
+    monkeypatch.setattr(pt, 'MOVEMENTS_CSV', path)
+    with pytest.raises(SystemExit, match=r'no dividends or fees \(Transaction fees of buys '
+                                         r'and sells \(1.00 EUR\) are omitted'):
+        pt.main('dividends')
+    monkeypatch.setattr(pt, 'INCLUDE_TRANSACTION_FEES', True)
+    assert pt.main('dividends')['dividends'].iloc[-1]['fees'] == 1.
+
+
+def test_dividends_via_the_command_line(market, figures):
+    result = pt.cli(['dividents', 'ytd'])
+    assert result['dividends'].iloc[-1]['dividends'] == 5.

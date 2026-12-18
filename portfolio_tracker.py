@@ -10,8 +10,9 @@ are read from the movements CSV (portfolio_movements.csv); prices come from Yaho
 Finance.
 
 Settings: portfolio_settings.toml next to this script sets the currency, the
-movements CSV, the benchmark and the units per quote (see DEFAULT_SETTINGS; a
-setting left out, or a missing file, keeps the default).
+movements CSV, the benchmark, the units per quote and whether the dividends graph
+counts the transaction fees (see DEFAULT_SETTINGS; a setting left out, or a missing
+file, keeps the default).
 
 Currency: all amounts in the CSV must be in the currency setting (default EUR), and
 every graph is shown in it; Yahoo prices quoted in another currency are converted
@@ -22,6 +23,7 @@ Usage: portfolio_tracker.py profit|total|personal [daily|weekly|monthly] [period
        portfolio_tracker.py pie [investment]
        portfolio_tracker.py rose [invested|total|growth] [investment]
        portfolio_tracker.py performance [monthly|quarterly|yearly] [period] [investment]
+       portfolio_tracker.py dividends [period] [investment]
        portfolio_tracker.py help [topic]
 
 --benchmark (or -b) SYMBOL compares the percent graph with another Yahoo Finance
@@ -50,6 +52,12 @@ daily growth of the portfolio value (positions + cash) with the deposits taken o
 compounded over the period, so it does not depend on when or how much money was
 deposited. The first and the last bar can cover only part of their period (the
 current one runs up to today); with a period keyword the bars start on its first day.
+
+dividends (also spelled dividents): cumulative dividends received (as booked, i.e.
+after withholding tax) and fees paid over time, and the net (dividends - fees). The
+fees are the fee rows; the transaction fees of buys and sells are added only with
+include_transaction_fees = true in the settings (default false). Taxes are left out.
+It needs no prices, so nothing is downloaded.
 
 The optional investment (ticker, Yahoo symbol or part of the name, case-insensitive,
 e.g. nvda, nvidia, sp500) restricts everything to that one position, as if it were
@@ -105,6 +113,9 @@ DEFAULT_SETTINGS = {
     # symbols quoted per a different unit than the one held -> held units per quoted
     # unit: gold (GC=F) is quoted per troy ounce, but the position is held in grams
     'units_per_quote': {'GC=F': 31.1035},
+    # dividends graph: false = fees paid are only the fee rows of the CSV; true = the
+    # transaction fees of buys and sells (fee column) are added to them
+    'include_transaction_fees': False,
 }
 
 
@@ -126,7 +137,8 @@ def load_settings(path=SETTINGS_FILE):
                 user = tomllib.load(file)
         except tomllib.TOMLDecodeError as error:
             sys.exit(f'{path.name}: {error}. Text values need quotes, e.g. '
-                     f'currency = "{DEFAULT_SETTINGS["currency"]}".')
+                     f'currency = "{DEFAULT_SETTINGS["currency"]}"; true and false are '
+                     f'written in lower case, without quotes.')
         unknown = [key for key in user if key not in settings]
         if unknown:
             hints = [f'{key!r} (did you mean {close[0]!r}?)' if close else repr(key)
@@ -149,9 +161,19 @@ def load_settings(path=SETTINGS_FILE):
     csv = Path(settings['movements_csv'].strip()).expanduser()
     settings['movements_csv'] = csv if csv.is_absolute() else path.parent / csv
     units = settings['units_per_quote']
+    # in TOML every key below [units_per_quote] belongs to that table
+    misplaced = [key for key in units if key in DEFAULT_SETTINGS] \
+        if isinstance(units, dict) else []
+    if misplaced:
+        sys.exit(f'{path.name}: {", ".join(misplaced)} is written below [units_per_quote], '
+                 f'so it counts as a symbol of that table. Move it above the '
+                 f'[units_per_quote] line.')
     if not isinstance(units, dict) or not all(is_number(v) and v > 0 for v in units.values()):
         fail('units_per_quote', 'a table of symbols and positive numbers, e.g.\n'
              '  [units_per_quote]\n  "GC=F" = 31.1035')
+    if not isinstance(settings['include_transaction_fees'], bool):
+        fail('include_transaction_fees', 'true or false (lower case, without quotes), '
+             'e.g. include_transaction_fees = false')
     return settings
 
 
@@ -162,6 +184,7 @@ MOVEMENTS_CSV = SETTINGS['movements_csv']
 EXAMPLE_CSV = Path(__file__).with_name('example_movements.csv')
 BENCHMARK = SETTINGS['benchmark']
 UNITS_PER_QUOTE = SETTINGS['units_per_quote']
+INCLUDE_TRANSACTION_FEES = SETTINGS['include_transaction_fees']
 
 # columns of the movements CSV; only the required ones must be present in the file.
 # The money columns may carry the currency as suffix in the file, e.g. amount_eur.
@@ -174,7 +197,10 @@ CSV_SEPARATORS = (',', ';', '\t')
 # characters a spreadsheet may add to a number: spaces (also non-breaking), currency
 # signs, apostrophes as thousands separators
 NUMBER_JUNK = re.compile(r"[\s'’€$£¥]")
-GRAPHS = ('profit', 'percent', 'total', 'personal', 'pie', 'rose', 'performance')
+GRAPHS = ('profit', 'percent', 'total', 'personal', 'pie', 'rose', 'performance',
+          'dividends')
+# other spellings accepted for a graph (also as a help topic)
+GRAPH_ALIASES = {'dividents': 'dividends'}
 # sort orders of the rose sectors: keyword -> sort column
 ROSE_ORDERS = {'invested': 'cost', 'total': 'value', 'growth': 'ratio'}
 # bar intervals of the performance graph: keyword -> pandas period frequency
@@ -575,6 +601,69 @@ def performance_figure(returns, freq, title):
     return fig
 
 
+def dividends_and_fees(movements, after, end, include_transaction_fees):
+    """Cumulative dividends received and fees paid, as positive amounts, counted from
+    the day after `after` up to end. One row on `after` (all zero), on each day with
+    a dividend or a fee, and on end. Columns:
+    - dividends: the dividend rows, as booked (after withholding tax);
+    - fees: the fee rows, plus the transaction fees if include_transaction_fees;
+    - transaction_fees: the transaction fees of buys and sells (fee column), counted
+      whether they are included in fees or not;
+    - net: dividends - fees.
+    Taxes are left out."""
+    moves = movements[(movements.date > after) & (movements.date <= end)]
+    daily = pd.DataFrame({
+        'dividends': moves.amount.where(moves.type == 'dividend', 0.),
+        'fees': (-moves.amount).where(moves.type == 'fee', 0.),
+        'transaction_fees': moves.fee.where(moves.type.isin(['buy', 'sell']), 0.)})
+    if include_transaction_fees:
+        daily['fees'] += daily['transaction_fees']
+    daily = daily[(daily != 0).any(axis=1)]
+    daily = daily.groupby(moves.date[daily.index]).sum()
+    days = daily.index.union(pd.DatetimeIndex([after, end]))
+    table = daily.reindex(days, fill_value=0.).cumsum()
+    table['net'] = table['dividends'] - table['fees']
+    return table
+
+
+def transaction_fees_note(table, include_transaction_fees):
+    """What happens to the transaction fees, naming the setting that decides it."""
+    amount = f'{table["transaction_fees"].iloc[-1]:,.2f} {CURRENCY}'
+    setting = (f'include_transaction_fees = {str(include_transaction_fees).lower()} '
+               f'in {SETTINGS_FILE.name}')
+    if include_transaction_fees:
+        return f'Fees include the transaction fees of buys and sells ({amount}): {setting}'
+    return f'Transaction fees of buys and sells ({amount}) are omitted: {setting}'
+
+
+def dividends_figure(table, title, include_transaction_fees):
+    """Cumulative dividends and fees over time (step lines), see dividends_and_fees.
+    The title gives the totals and says whether the transaction fees are included.
+    The fee lines are left out if there are no fees."""
+    total = table.iloc[-1]
+    included = 'incl.' if include_transaction_fees else 'without'
+    lines = [('dividends', 'Dividends received', dict(color=GAIN_COLOR, width=2))]
+    if total['fees']:
+        lines += [('fees', f'Fees paid ({included} transaction fees)',
+                   dict(color=LOSS_COLOR, width=2)),
+                  ('net', 'Net (dividends - fees)', dict(color='gray', width=1.5, dash='dash'))]
+    if include_transaction_fees and total['transaction_fees']:
+        lines.insert(2, ('transaction_fees', 'of which transaction fees',
+                         dict(color=LOSS_COLOR, width=1, dash='dot')))
+    fig = go.Figure([go.Scatter(x=table.index, y=table[column], name=name, line=line,
+                                line_shape='hv',
+                                hovertemplate=f'{name}: %{{y:,.2f}} {CURRENCY}<extra></extra>')
+                     for column, name, line in lines])
+    fig.update_layout(
+        title=f'{title}, dividends and fees (cumulative)<br><sup>Dividends received: '
+              f'{total["dividends"]:,.2f} {CURRENCY}, fees paid: {total["fees"]:,.2f} '
+              f'{CURRENCY}, net: {total["net"]:+,.2f} {CURRENCY}<br>'
+              f'{transaction_fees_note(table, include_transaction_fees)}</sup>',
+        yaxis_title=f'Cumulative amount [{CURRENCY}]', hovermode='x unified',
+        margin=dict(t=120))
+    return fig
+
+
 def text_box(text, angle, d, unit):
     """Estimated box (x, y, half width, half height) of a horizontal text centered at
     distance d from the origin in the direction angle (degrees clockwise from the top)."""
@@ -705,6 +794,8 @@ def main(graph, investment=None, order=None, period=None, frequency=None,
         movements = movements[movements.ticker == ticker]
         name = movements.name.iloc[0]
         title = f'{title}: {ticker}' + (f' ({name})' if name and name != ticker else '')
+    if graph == 'dividends':
+        return show_dividends(movements, title, period)
     start = movements.date.min()
     end = pd.Timestamp((datetime.today() + timedelta(days=1)).strftime('%Y-%m-%d'))
 
@@ -874,12 +965,33 @@ def main(graph, investment=None, order=None, period=None, frequency=None,
                 pie=dict(zip(labels, values)), cost=dict(zip(labels, costs)))
 
 
+def show_dividends(movements, title, period=None):
+    """The dividends graph (no prices needed); returns its table, see dividends_and_fees.
+    The transaction fees count as fees only with the include_transaction_fees setting."""
+    include = INCLUDE_TRANSACTION_FEES
+    # sums start on the first movement, or on the first day of the period
+    after = movements.date.min() - pd.Timedelta(days=1)
+    if period and period_start(period) > after:
+        after = period_start(period)
+        title = f'{title}, since {after + pd.Timedelta(days=1):%Y-%m-%d}'
+    table = dividends_and_fees(movements, after, today(), include)
+    if not table[['dividends', 'fees']].iloc[-1].any():
+        omitted = (f' ({transaction_fees_note(table, include)})'
+                   if table['transaction_fees'].iloc[-1] else '')
+        sys.exit(f'{title}: no dividends or fees{" in this period" if period else ""}'
+                 f'{omitted}, nothing to show in the dividends graph')
+    print(transaction_fees_note(table, include))
+    dividends_figure(table, title, include).show()
+    return dict(dividends=table)
+
+
 USAGE = f"""\
 Usage: {{script}} profit|total|personal [{'|'.join(CANDLE_BINS)}] [period] [investment]
        {{script}} percent [{'|'.join(CANDLE_BINS)}] [period] [--benchmark SYMBOL] [investment]
        {{script}} pie [investment]
        {{script}} rose [{'|'.join(ROSE_ORDERS)}] [investment]
        {{script}} performance [{'|'.join(PERFORMANCE_FREQS)}] [period] [investment]
+       {{script}} dividends [period] [investment]
        {{script}} help [graph|binning|period|investment|data|settings]"""
 
 HELP_INTRO = f"""\
@@ -964,6 +1076,23 @@ performance [{'|'.join(PERFORMANCE_FREQS)}] [period] [investment]
     - With a period, the bars start on its first day.
     - The values are written on the bars when there are at most 24 of them;
       otherwise hover to see them.""",
+    'dividends': f"""\
+dividends [period] [investment]   (also: dividents)
+    Cumulative dividends received and fees paid over time, in {CURRENCY}. Needs
+    no prices, so nothing is downloaded from Yahoo Finance.
+    - Dividends received (green): the dividend rows as booked, i.e. after
+      withholding tax.
+    - Fees paid (red): the fee rows. The transaction fees of buys and sells
+      (fee_{CURRENCY.lower()} column) are added only with
+          include_transaction_fees = true
+      in {SETTINGS_FILE.name}; the default false omits them. The legend and the
+      title say which applies, and the title gives the amount of the
+      transaction fees either way. When they are included, a dotted line shows
+      them on their own.
+    - Net (dashed): dividends - fees.
+    - Taxes are not counted.
+    The totals are in the title. The lines start at 0 on the first movement or,
+    with a period, on its first day, and run up to today.""",
     'binning': """\
 daily|weekly|monthly (profit, percent, total, personal)
     One candle per day (default), week or month. A weekly or monthly candle opens
@@ -973,7 +1102,7 @@ daily|weekly|monthly (profit, percent, total, personal)
     show the value at each close. The current week or month runs up to today.
     It may stand anywhere after the graph, e.g. '{script} profit weekly 2yr'.""",
     'period': """\
-period (profit, percent, total, personal, performance)
+period (profit, percent, total, personal, performance, dividends)
     Start the graph that long ago: a number followed by a unit, or ytd.
         d   days      5d
         wk  weeks     2wk
@@ -1036,11 +1165,18 @@ settings
                          the one held, e.g. gold per troy ounce held in grams:
                              [units_per_quote]
                              "GC=F" = 31.1035
+                         (a table: it must come after all other settings)
+        include_transaction_fees
+                         dividends graph: true counts the transaction fees of
+                         buys and sells (fee_{CURRENCY.lower()} column) as fees paid;
+                         false omits them, so only the fee rows count.
+                         Default: {str(DEFAULT_SETTINGS['include_transaction_fees']).lower()}
     In use now:
         currency         {CURRENCY}
         movements_csv    {MOVEMENTS_CSV}
         benchmark        {BENCHMARK}
-        units_per_quote  {', '.join(f'{k} = {v}' for k, v in UNITS_PER_QUOTE.items()) or '(none)'}"""
+        units_per_quote  {', '.join(f'{k} = {v}' for k, v in UNITS_PER_QUOTE.items()) or '(none)'}
+        include_transaction_fees  {str(INCLUDE_TRANSACTION_FEES).lower()}"""
 
 HELP_EXAMPLES = """\
 Examples
@@ -1053,7 +1189,9 @@ Examples
     {script} rose growth              holdings, best return first
     {script} performance              gain/loss per quarter
     {script} performance monthly 2yr  gain/loss per month over the last two years
-    {script} performance yearly sp500 gain/loss per year of the S&P 500 position"""
+    {script} performance yearly sp500 gain/loss per year of the S&P 500 position
+    {script} dividends                dividends and fees since the first purchase
+    {script} dividents ytd            the same, this year only"""
 
 
 def help_text(topic=None):
@@ -1075,12 +1213,14 @@ def parse_args(args):
     args = list(args)
     if args and args[0].lower() in ('help', '-h', '--help'):
         topic = args[1].lower() if len(args) > 1 else None
+        topic = GRAPH_ALIASES.get(topic, topic)
         if topic and topic not in HELP_TOPICS or len(args) > 2:
             sys.exit(f'Unknown help topic {" ".join(args[1:])!r}. '
                      f'Topics: {", ".join(HELP_TOPICS)}')
         print(help_text(topic))
         sys.exit()
     graph = args.pop(0).lower() if args else None
+    graph = GRAPH_ALIASES.get(graph, graph)
     benchmark, invalid = BENCHMARK, False
     for i, arg in enumerate(args):
         # --benchmark SYMBOL or --benchmark=SYMBOL (same for -b)
