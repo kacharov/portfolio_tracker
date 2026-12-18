@@ -1,7 +1,8 @@
 """Shared fixtures of the portfolio tracker tests.
 
 Every test runs offline and independently of the user's own settings and data:
-- the settings are reset to the defaults (EUR, VUAA.MI, gold per gram) and the
+- the settings are reset to the defaults (EUR, VUAA.MI, gold per gram, transaction
+  fees omitted from the dividends graph) and the
   movements CSV points to tests/data/basic.csv;
 - Yahoo Finance is blocked; the `market` fixture serves synthetic prices instead;
 - "today" is 2024-03-29, the last day of the synthetic market;
@@ -42,6 +43,7 @@ def isolate(monkeypatch):
     monkeypatch.setattr(pt, 'CURRENCY', 'EUR')
     monkeypatch.setattr(pt, 'BENCHMARK', 'VUAA.MI')
     monkeypatch.setattr(pt, 'UNITS_PER_QUOTE', {'GC=F': 31.1035})
+    monkeypatch.setattr(pt, 'INCLUDE_TRANSACTION_FEES', False)
     monkeypatch.setattr(pt, 'MOVEMENTS_CSV', DATA / 'basic.csv')
     monkeypatch.setattr(pt, 'today', lambda: TODAY)
 

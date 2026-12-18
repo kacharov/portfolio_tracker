@@ -10,6 +10,7 @@ open in the browser (Plotly), so you can zoom, pan and hover.
 - **Return in %** compared with a benchmark that gets the same deposits on the same
   days, plus the annualized money-weighted return (IRR) of both
 - **Performance** bars per month, quarter or year (time-weighted return)
+- **Dividends and fees** received and paid over time (cumulative)
 - **Portfolio value**, **deposits and cash**, a **pie** and a **rose chart** of the
   current holdings
 - Any time span (`1yr`, `6mo`, `ytd`, ...), daily/weekly/monthly candles, and a
@@ -89,7 +90,8 @@ currency is not read by mistake.
 | `currency` | `"EUR"` | portfolio currency: the CSV amounts are in it, all graphs are shown in it |
 | `movements_csv` | `"portfolio_movements.csv"` | the movements CSV; relative to the settings file, `~` for the home folder |
 | `benchmark` | `"VUAA.MI"` | Yahoo symbol the `percent` graph is compared with (an accumulating S&P 500 ETF) |
-| `[units_per_quote]` | `"GC=F" = 31.1035` | symbols quoted per a different unit than the one held, e.g. gold quoted per troy ounce but held in grams |
+| `include_transaction_fees` | `false` | `dividends` graph: `true` adds the transaction fees of buys and sells to the fees paid; `false` omits them, so only the `fee` rows count |
+| `[units_per_quote]` | `"GC=F" = 31.1035` | symbols quoted per a different unit than the one held, e.g. gold quoted per troy ounce but held in grams; a table, so it must stay at the end of the file |
 
 A setting left out keeps its default. `python portfolio_tracker.py help settings` shows
 the values in use.
@@ -102,6 +104,7 @@ portfolio_tracker.py percent [daily|weekly|monthly] [period] [--benchmark SYMBOL
 portfolio_tracker.py pie [investment]
 portfolio_tracker.py rose [invested|total|growth] [investment]
 portfolio_tracker.py performance [monthly|quarterly|yearly] [period] [investment]
+portfolio_tracker.py dividends [period] [investment]
 portfolio_tracker.py help [topic]
 ```
 
@@ -114,6 +117,7 @@ portfolio_tracker.py help [topic]
 | `pie` | current holdings by value |
 | `rose` | current holdings: angle = money invested, area = current value, so sectors beyond the dashed circle gained |
 | `performance` | time-weighted gain or loss per month, quarter or year |
+| `dividends` | cumulative dividends received, fees paid and the net; transaction fees of buys and sells count only with `include_transaction_fees = true`, taxes never; needs no Yahoo data |
 
 Examples:
 
@@ -123,6 +127,7 @@ python portfolio_tracker.py percent 1yr              # growth over the last year
 python portfolio_tracker.py percent -b EUNL.DE       # compared with an MSCI World ETF
 python portfolio_tracker.py total ytd nvda           # value of the NVIDIA position this year
 python portfolio_tracker.py performance monthly 2yr  # gain/loss per month over two years
+python portfolio_tracker.py dividends ytd            # dividends and fees this year
 ```
 
 `python portfolio_tracker.py help <topic>` explains each graph and option in detail.

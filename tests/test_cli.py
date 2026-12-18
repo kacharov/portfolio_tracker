@@ -37,6 +37,10 @@ def parsed(*args, **expected):
     (['performance'], parsed(graph='performance')),
     (['performance', 'yearly', '5yr', 'sp500'],
      parsed(graph='performance', frequency='yearly', period='5yr', investment='sp500')),
+    (['dividends'], parsed(graph='dividends')),
+    (['Dividends', 'ytd', 'nvda'], parsed(graph='dividends', period='ytd', investment='nvda')),
+    (['dividents'], parsed(graph='dividends')),            # other spelling
+    (['DIVIDENTS', '1yr'], parsed(graph='dividends', period='1yr')),
 ])
 def test_parse_args(args, expected):
     assert pt.parse_args(args) == expected
@@ -64,6 +68,8 @@ def test_default_benchmark_is_the_setting(monkeypatch):
     ['rose', '1yr'],
     ['pie', 'weekly', 'nvda'],        # no binning for pie
     ['performance', 'weekly', 'nvda'],
+    ['dividends', 'monthly', 'nvda'], # no binning: a cumulative graph
+    ['dividends', '-b', 'X'],
 ])
 def test_invalid_arguments_print_the_usage(args):
     with pytest.raises(SystemExit) as error:
@@ -86,6 +92,20 @@ def test_help_topic(topic, capsys):
     with pytest.raises(SystemExit):
         pt.parse_args(['help', topic.upper()])
     assert capsys.readouterr().out.strip() == pt.help_text(topic).strip()
+
+
+def test_help_topic_in_the_other_spelling(capsys):
+    with pytest.raises(SystemExit):
+        pt.parse_args(['help', 'dividents'])
+    assert capsys.readouterr().out.strip() == pt.help_text('dividends').strip()
+
+
+def test_help_lists_every_graph():
+    full = pt.help_text()
+    usage = pt.USAGE.format(script='x')
+    for graph in pt.GRAPHS:
+        assert graph in pt.HELP_TOPICS and graph in usage
+    assert 'dividends [period] [investment]' in full
 
 
 @pytest.mark.parametrize('args', [['help', 'nope'], ['help', 'profit', 'percent']])
@@ -127,7 +147,8 @@ def run_script(*args):
 def test_script_help():
     result = run_script('help', 'period')
     assert result.returncode == 0
-    assert result.stdout.startswith('period (profit, percent, total, personal, performance)')
+    assert result.stdout.startswith(
+        'period (profit, percent, total, personal, performance, dividends)')
 
 
 def test_script_invalid_arguments():
